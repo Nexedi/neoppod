@@ -152,6 +152,8 @@ def test(self):
     from traceback import print_tb
     r = list(range(50))
     random.shuffle(r)
+    if six.PY3:
+        multiprocessing = multiprocessing.get_context('fork')
     for P in threading.Thread, multiprocessing.Process:
         q = Queue(23)
         def t():

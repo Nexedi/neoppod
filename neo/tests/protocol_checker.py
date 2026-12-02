@@ -11,7 +11,8 @@ item = Enum.Item
 
 class _ast(object):
     def __getattr__(self, k):
-        v = lambda *args: getattr(ast, k)(lineno=0, col_offset=0, *args)
+        x = 'Constant' if six.PY3 and k == 'Str' else k
+        v = lambda *args: getattr(ast, x)(lineno=0, col_offset=0, *args)
         setattr(self, k, v)
         return v
 _ast = _ast()

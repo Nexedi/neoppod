@@ -49,6 +49,11 @@ from neo.lib.protocol import MAX_TID
 patch.speedupFileStorageTxnLookup()
 
 FORK = sys.platform != 'win32'
+if FORK:
+  if six.PY3:
+    Process = __import__('multiprocessing').get_context('fork').Process
+  else:
+    from multiprocessing import Process
 
 def transactionAsTuple(txn):
     try: # TransactionMetaData (ZODB >= 5.6.0)
@@ -513,7 +518,6 @@ class ImporterDatabaseManager(DatabaseManager):
         tid = p64(self.zodb_tid + 1) if self.zodb_tid else None
         zodb_list = ZODBIterator(self.zodb, tid, p64(self.zodb_ltid))
         if FORK:
-            from multiprocessing import Process
             from ..shared_queue import Queue
             queue = Queue(1<<24)
             process = self._import_process = Process(
@@ -800,15 +804,16 @@ class WriteBack(object):
                 self._event.set()
             else:
                 if FORK:
-                    from multiprocessing import Process, Event
+                    from multiprocessing import Event
+                    P = Process
                 else:
-                    from threading import Thread as Process, Event
+                    from threading import Thread as P, Event
                 self._event = Event()
                 self._idle = Event()
                 self._stop = Event()
                 self._np = 1 + self._db._getMaxPartition()
                 self._db = dumps(self._db, 2)
-                self._process = Process(target=self._run)
+                self._process = P(target=self._run)
                 self._process.daemon = True
                 self._process.start()
 
