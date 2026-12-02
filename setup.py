@@ -123,6 +123,7 @@ setup(
         ],
     },
     install_requires = [
+        'six',
         'msgpack>=0.6.2',
         'python-dateutil', # neolog --from
         ],

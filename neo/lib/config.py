@@ -37,9 +37,12 @@ class _Required(object):
     def __init__(self, *args):
         self._option_list, self._name = args
 
-    def __nonzero__(self):
+    def __bool__(self):
         with_required = self._option_list._with_required
         return with_required is not None and self._name not in with_required
+
+    if six.PY2:
+        __nonzero__ = __bool__; del __bool__
 
 class _Option(object):
 

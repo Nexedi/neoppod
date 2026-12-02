@@ -294,16 +294,16 @@ def emit_many(log_list, color=False):
     for x in log_list: # try to start all transactions at the same time
         x[1]()
     event_list = []
-    for log, next in log_list:
+    for i, (log, next) in enumerate(log_list):
         try:
             event = next()
         except StopIteration:
             continue
-        event_list.append((-event[0], next, log._emit, event))
+        event_list.append((-event[0], i, next, log._emit, event))
     if event_list:
         event_list.sort()
         while True:
-            key, next, emit, event = event_list.pop()
+            key, i, next, emit, event = event_list.pop()
             try:
                 next_date = - event_list[-1][0]
             except IndexError:
@@ -320,7 +320,7 @@ def emit_many(log_list, color=False):
                 if not event_list:
                     break
             else:
-                insort(event_list, (-event[0], next, emit, event))
+                insort(event_list, (-event[0], i, next, emit, event))
 
 def main(args=None):
     if args is None:

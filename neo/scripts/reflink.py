@@ -301,8 +301,11 @@ class OidArray(object):
                 del arrays[i]
         return self
 
-    def __nonzero__(self):
+    def __bool__(self):
         return any(six.itervalues(self.arrays))
+
+    if six.PY2:
+        __nonzero__ = __bool__; del __bool__
 
     def __len__(self):
         return sum(map(len, six.itervalues(self.arrays)))
@@ -346,9 +349,12 @@ class Object(object):
         self.next_orphan = None if next_orphan is None else \
             p64(oid + next_orphan)
 
-    def __nonzero__(self):
+    def __bool__(self):
         return bool(self.referrers or self.referents or
                     self.prev_orphan or self.next_orphan)
+
+    if six.PY2:
+        __nonzero__ = __bool__; del __bool__
 
     def maybeOrphan(self):
         return self.referents.issuperset(self.referrers)

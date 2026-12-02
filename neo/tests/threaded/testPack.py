@@ -32,7 +32,7 @@ from neo.client.app import Application as ClientApplication
 from neo.client.exception import NEOStorageError, NEOUndoPackError
 from neo.client.Storage import Storage
 from neo.lib import logging
-from neo.lib.protocol import ClusterStates, Packets, ZERO_TID
+from neo.lib.protocol import ClusterStates, Packets, ZERO_OID, ZERO_TID
 from neo.lib.util import add64, p64, u64, timeFromTID
 from neo.master import transactions
 from neo.scripts import reflink
@@ -596,11 +596,17 @@ class GCTests(NEOThreadedTest):
         t.commit()
         c = r.x = PCounter()
         c.x = b
+        d = r.d = PCounter()
         t.commit()
         tid0 = cluster.last_tid
         assert a._p_oid < b._p_oid < c._p_oid
-        del r.x
+        del r.d, r.x
         t.commit()
+        storage = cluster.getZODBStorage()
+        txn = transaction.Transaction()
+        storage.tpc_begin(txn)
+        storage.deleteObject(d._p_oid, tid0, txn)
+        storage.tpc_finish(txn)
 
         class tpc_finish(Exception):
             def __new__(cls, orig, storage, *args):
@@ -610,6 +616,7 @@ class GCTests(NEOThreadedTest):
                 return tid
         with ReflinkCluster() as reflink_cluster:
             reflink_cluster.start()
+            storage = reflink_cluster.getZODBStorage()
             args = ['-v', reflink_cluster.zurl(), 'bootstrap', hex(u64(tid0))]
             reflink.main(args)
             args[2:] = 'run', '-m', '1', '-p', '0', cluster.zurl()
@@ -622,6 +629,12 @@ class GCTests(NEOThreadedTest):
                     maybeAbort = cluster.last_tid.__lt__
                     # Interrupt after 1 commit of the bootstrap GC.
                     self.assertRaises(tpc_finish, reflink.main, args)
+                    if x is a:
+                        d = u64(d._p_oid)
+                        self.assertEqual([[-d]], reflink.loads(
+                            storage.loadSerial(ZERO_OID, tid0))[d])
+                        self.assertNotIn(d, reflink.loads(
+                            storage.load(ZERO_OID)[0]))
                     cluster.emptyCache(conn)
                     t.begin()
                     self.assertRaises(POSKeyError, x._p_activate)
