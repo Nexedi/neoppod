@@ -1,11 +1,15 @@
 #!/usr/bin/env python
 import os, re, sys, shutil
+import coverage
 from coverage.cmdline import main, CmdOptionParser
+
+if coverage.version_info >= (6, 1):
+    sys.exit("This script is only useful for coverage < 6.1")
 
 sys.argv.insert(1, 'html')
 del CmdOptionParser.get_prog_name
 
-# https://bitbucket.org/ned/coveragepy/issues/474/javascript-in-html-captures-all-keys
+# https://github.com/coveragepy/coveragepy/issues/474
 shutil_copyfile = shutil.copyfile
 def copyfile(src, dst):
     if os.path.basename(dst) == 'coverage_html.js':
