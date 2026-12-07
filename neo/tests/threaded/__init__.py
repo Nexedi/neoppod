@@ -261,6 +261,11 @@ class Serialized(object):
                     del self
                     next_lock.release()
                     cls._sched_lock.acquire()
+                    # A node that keeps sending packets (e.g. a client that
+                    # reconnects in loop to a master that is not ready)
+                    # would otherwise prevent tic() from returning.
+                    if stop is not None and stop_timeout < time.time():
+                        return True
                 elif stop is None or stop():
                     break
                 elif stop_timeout < time.time():
