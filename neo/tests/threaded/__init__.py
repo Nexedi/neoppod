@@ -146,12 +146,6 @@ class Serialized(object):
         cls._fd_dict = {}
 
     @classmethod
-    def idle(cls, owner):
-        with cls._busy_cond:
-            cls._busy.discard(owner)
-            cls._busy_cond.notify_all()
-
-    @classmethod
     def stop(cls):
         if cls._disabled:
             return
@@ -304,13 +298,18 @@ class Serialized(object):
         cls = self.__class__
         cls._fd_dict[fd] = self
         cls._epoll.register(fd)
-        cls.idle(self)
+        self.idle()
+
+    def idle(self):
+        with self._busy_cond:
+            self._busy.discard(self)
+            self._busy_cond.notify_all()
 
     def exit(self):
         fd = self._epoll.fileno()
         cls = self.__class__
         if cls._fd_dict.pop(fd, None) is None:
-            cls.idle(self)
+            self.idle()
         else:
             cls._epoll.unregister(fd)
             self._release_next()
@@ -1108,7 +1107,7 @@ class NEOCluster(object):
             if with_db:
                 x = ZODB.DB(storage=self.getZODBStorage(client=x))
             else:
-                # XXX: Do nothing if finally if the caller already closed it.
+                # XXX: Do nothing in finally if the caller already closed it.
                 x.close = lambda: closed.append(x.__class__.close(x))
             yield x
         finally:
