@@ -2126,6 +2126,10 @@ class Test(NEOThreadedTest):
         x.value += 2
         def vote(_):
             f.remove(delay)
+            # tic() may return before the end of the replication
+            # if s0 is slow, and s1 must not stop before.
+            Serialized.loop(lambda:
+                cluster.master.pt.getCell(0, s0.uuid).isUpToDate())
             self.tic()
             s1.stop()
             cluster.join((s1,))
