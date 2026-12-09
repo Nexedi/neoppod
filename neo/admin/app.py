@@ -34,7 +34,7 @@ from .handler import AdminEventHandler, BackupHandler, MasterEventHandler, \
     UpstreamAdminHandler, NOT_CONNECTED_MESSAGE
 from neo.lib.bootstrap import BootstrapManager
 from neo.lib.protocol import \
-    CellStates, ClusterStates, Errors, NodeTypes, Packets
+    CellStates, ClusterStates, Errors, NodeStates, NodeTypes, Packets
 from neo.lib.debug import register as registerLiveDebugger
 from neo.lib.util import datetimeFromTID, dump, p64, parseNodeAddress
 
@@ -268,9 +268,10 @@ class Application(BaseApplication, Monitor):
     def connectToUpstreamAdmin(self):
         if self.listening_conn: # if running
             self.upstream_admin_conn = None
+            node = self.upstream_admin
+            node.setState(NodeStates.DOWN)
             while True:
-                conn = ClientConnection(
-                    self, self.upstream_admin_handler, self.upstream_admin)
+                conn = ClientConnection(self, self.upstream_admin_handler, node)
                 if not conn.isClosed():
                     break
             self.upstream_admin_conn = conn

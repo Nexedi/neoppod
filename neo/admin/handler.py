@@ -19,7 +19,8 @@ from neo.lib import logging
 from neo.lib.connection import ConnectionClosed
 from neo.lib.exception import NotReadyError, PrimaryFailure, ProtocolError
 from neo.lib.handler import EventHandler
-from neo.lib.protocol import uuid_str, ErrorCodes, NodeTypes, Packets
+from neo.lib.protocol import uuid_str, \
+    ErrorCodes, NodeStates, NodeTypes, Packets
 from neo.lib.pt import PartitionTable
 
 NOT_CONNECTED_MESSAGE = 'Not connected to a primary master.'
@@ -240,3 +241,4 @@ class UpstreamAdminHandler(AdminEventHandler):
             'down': self.app.down,
             'pt_summary': self.app.pt_summary,
             }))
+        self.app.upstream_admin.setState(NodeStates.RUNNING)
