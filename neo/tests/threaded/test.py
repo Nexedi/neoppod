@@ -2125,8 +2125,15 @@ class Test(NEOThreadedTest):
         s0.resetNode()
         x.value += 2
         def vote(_):
+            poll = Serialized._epoll.poll
             f.remove(delay)
             self.tic()
+            # XXX: https://lab.nexedi.com/nexedi/neoppod/-/merge_requests/28
+            assert cluster.master.pt.getCell(0, s0.uuid).isUpToDate(), (
+                poll(0), poll(10),
+                cluster.master.em.epoll._epoll.fileno(),
+                s0.em.epoll._epoll.fileno(),
+                s1.em.epoll._epoll.fileno())
             s1.stop()
             cluster.join((s1,))
         TransactionalResource(t, 0, tpc_vote=vote)

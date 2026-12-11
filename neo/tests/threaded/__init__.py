@@ -1034,11 +1034,15 @@ class NEOCluster(object):
                 node.start()
             tic2()
             if not recovering:
-                with Serialized.until(MasterEventHandler,
+                if Serialized._disabled:
+                  with Serialized.until(MasterEventHandler,
                         notifyClusterInformation=notifyClusterInformation,
                         ) as tic3:
                     self.startCluster()
                     tic3()
+                else:
+                    self.startCluster()
+                    Serialized.tic(timeout=.001)
         self.checkStarted(expected_state, storage_list)
 
     def checkStarted(self, expected_state, storage_list=None):
