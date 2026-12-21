@@ -14,7 +14,9 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-import os
+import errno, os, shutil, socket, tempfile
+from contextlib import closing
+from functools import partial
 import six.moves._thread as _thread
 from neo.lib.connection import ClientConnection, ListeningConnection
 from neo.lib.connector import SocketConnector
@@ -154,6 +156,34 @@ class SSLTests(SSLMixin, test.Test):
         finally:
             for x in app:
                 x.close()
+
+    def testNonAbstractSocket(self):
+        def assertErrno(code, func, *args, **kw):
+            try:
+                func(*args, **kw)
+            except (IOError, OSError) as e:
+                if e.errno != code:
+                    raise
+            else:
+                self.fail(errno.errorcode[code] + " not raised")
+        temp_dir = tempfile.mkdtemp(prefix='neo_')
+        try:
+            sock = os.path.join(temp_dir, 'sock')
+            newApp = partial(MasterApplication,
+                             replicas=0, partitions=1, address=BIND,
+                             ssl_credentials=SSL + (sock,))
+            with closing(newApp()):
+                assertErrno(errno.EADDRINUSE, newApp)
+            assertErrno(errno.ENOENT, os.stat, sock)
+            open(sock, 'w').close()
+            assertErrno(errno.EADDRINUSE, newApp)
+            os.remove(sock)
+            with closing(socket.socket(socket.AF_UNIX,
+                                       socket.SOCK_STREAM)) as s:
+                s.bind(sock)
+            newApp().close()
+        finally:
+            shutil.rmtree(temp_dir)
 
 
 class SSLReplicationTests(SSLMixin, testReplication.ReplicationTests):

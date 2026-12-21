@@ -14,7 +14,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-import fcntl, os, socket
+import errno, fcntl, os, socket, stat
 from collections import deque
 from contextlib import contextmanager, closing
 from operator import call
@@ -39,6 +39,14 @@ def nonblock(fd):
     flags = fcntl.fcntl(fd, fcntl.F_GETFL)
     fcntl.fcntl(fd, fcntl.F_SETFL, flags | os.O_NONBLOCK)
 
+def try_remove_socket(path):
+    try:
+        if stat.S_ISSOCK(os.stat(path).st_mode):
+            os.remove(path)
+    except OSError as e:
+        if e.errno != errno.ENOENT:
+            raise
+
 
 class EpollEventManager(object):
     """This class manages connections and events based on epoll(5)."""
@@ -56,7 +64,32 @@ class EpollEventManager(object):
         if reload_ssl:
             s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             s.setblocking(0)
-            s.bind(reload_ssl[0])
+            path = reload_ssl[0]
+            try:
+                s.bind(path)
+            except socket.error as e:
+                if not ord(path[:1]) or e.errno != errno.EADDRINUSE:
+                    raise
+                # WKRD: When will AF_UNIX be fixed ?
+                #       https://gavv.net/articles/unix-socket-reuse/
+                # Unfortunately, the following technique is prone to
+                # a race-condition, if it's done when the concurrent process
+                # is between 'bind' & 'listen'. We don't care much here because
+                # our only purpose is to detect a misconfiguration: since
+                # SSL reload is optional, we shall not rely on this to prevent
+                # the same service to be run mistakenly twice in parallel.
+                with closing(socket.socket(socket.AF_UNIX,
+                                           socket.SOCK_STREAM)) as c:
+                    try:
+                        c.connect(path)
+                    except socket.error as e:
+                        if e.errno != errno.ECONNREFUSED:
+                            raise
+                        # OK, there's probably no concurrent process.
+                    else:
+                        raise
+                try_remove_socket(path)
+                s.bind(path)
             s.listen(1)
             self.epoll.register(s, EPOLLIN)
             self._reload_ssl = s.fileno(), s, reload_ssl[1]
@@ -89,7 +122,10 @@ class EpollEventManager(object):
             c.close()
         reload_ssl = self._reload_ssl
         if len(reload_ssl) > 1:
-            reload_ssl[1].close()
+            with closing(reload_ssl[1]) as s:
+                path = s.getsockname()
+                if ord(path[:1]):
+                    try_remove_socket(path)
         self.epoll.close()
         del self.__dict__
 
