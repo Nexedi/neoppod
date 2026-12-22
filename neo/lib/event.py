@@ -324,7 +324,8 @@ class EpollEventManager(object):
                                             "Issue reloading SSL certificates")
                                     else:
                                         logging.info(
-                                            "SSL certificates reloaded")
+                                            "SSL certificates reloaded"
+                                            " (fingerprint: %s)", fingerprint)
                                         conn.setblocking(1)
                                         conn.sendall(str2bytes(fingerprint))
                             continue
