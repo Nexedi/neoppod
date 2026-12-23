@@ -219,7 +219,7 @@ class PackTests(NEOThreadedTest):
     def testValueSerialMultipleUndo2(self):
         self._testValueSerialMultipleUndo(True, -1, 1)
 
-    @with_cluster(partitions=3)
+    @with_cluster(replicas=1, partitions=3)
     def testPartial(self, cluster):
         N = 256
         T = 40
@@ -238,6 +238,9 @@ class PackTests(NEOThreadedTest):
                 self.assertEqual(len(r), N-1)
                 tid = c.db().lastTransaction()
         self.assertEqual(len(r), N)
+        s0 = cluster.storage_list[0]
+        s0.stop()
+        cluster.join((s0,))
         oids = []
         def tids(oid, pack=False):
             tids = [x['tid'] for x in c.db().history(oid, T)]
@@ -253,12 +256,15 @@ class PackTests(NEOThreadedTest):
         self.assertNotEqual(sorted(oids), oids)
         client = c.db().storage.app
         client.wait_for_pack = True
-        with self.assertPackOperationCount(cluster, 3):
+        with self.assertPackOperationCount(cluster, 0, 3):
             client.pack(tid, oids)
         result = [tids(r._p_oid)]
         for x in range(N):
             result.append(tids(r[x]._p_oid))
         self.assertEqual(expected, result)
+        s0.resetNode()
+        s0.start()
+        self.tic()
 
     @with_cluster(immediate_reconnection=False, partitions=2, storage_count=2)
     def testDisablePack(self, cluster):

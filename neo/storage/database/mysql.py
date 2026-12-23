@@ -926,13 +926,14 @@ class MySQLDatabaseManager(MVCCDatabaseManager):
         oids, user, desc, ext, packed, ttid, \
             approved, pack_partial, pack_oids, pack_tid = r[0]
         return (
-            splitOIDField(tid, oids),
+            splitOIDField(oids, "tid", tid),
             user, desc, ext,
             bool(packed), util.p64(ttid),
             None if pack_partial is None else (
                 None if approved is None else bool(approved),
                 bool(pack_partial),
-                None if pack_oids is None else splitOIDField(tid, pack_oids),
+                None if pack_oids is None else
+                    splitOIDField(pack_oids, "pack order", tid),
                 util.p64(pack_tid)))
 
     def _getObjectHistoryForUndo(self, oid, undo_tid):

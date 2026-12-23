@@ -700,13 +700,14 @@ class SQLiteDatabaseManager(DatabaseManager):
         oids, user, desc, ext, packed, ttid, \
             approved, pack_partial, pack_oids, pack_tid = r
         return (
-            splitOIDField(tid, oids),
+            splitOIDField(oids, "tid", tid),
             bytes(user), bytes(desc), bytes(ext), # PY3: unbuffer
             bool(packed), util.p64(ttid),
             None if pack_partial is None else (
                 None if approved is None else bool(approved),
                 bool(pack_partial),
-                None if pack_oids is None else splitOIDField(tid, pack_oids),
+                None if pack_oids is None else
+                    splitOIDField(pack_oids, "pack order", tid),
                 util.p64(pack_tid)))
 
     def _getObjectHistoryForUndo(self, oid, undo_tid):

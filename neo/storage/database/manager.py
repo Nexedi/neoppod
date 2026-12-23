@@ -54,10 +54,10 @@ def fallback(func):
     setattr(Fallback, func.__name__, func)
     return abstract(func)
 
-def splitOIDField(tid, oids):
+def splitOIDField(oids, what, tid):
     if len(oids) % 8:
-        raise DatabaseFailure('invalid oids length for tid %s: %s'
-            % (tid, len(oids)))
+        raise DatabaseFailure('invalid oids length for %s %s: %s'
+                              % (what, tid, len(oids)))
     return [oids[i:i+8] for i in range(0, len(oids), 8)]
 
 class CreationUndone(Exception):
@@ -846,7 +846,7 @@ class DatabaseManager(object):
       - pack id (int)
       - approved (None if not signed, else cast as boolean)
       - partial (cast as boolean)
-      - oids (list of 8-byte strings)
+      - oids (concatenation of 8-byte strings)
       - pack tid (int)
       """
 
@@ -857,7 +857,7 @@ class DatabaseManager(object):
             p64(id),
             None if approved is None else bool(approved),
             bool(partial),
-            oids,
+            None if oids is None else splitOIDField(oids, "pack order", id),
             p64(tid),
         ) for id, approved, partial, oids, tid in self._getPackOrders(
             util.u64(min_completed))]
