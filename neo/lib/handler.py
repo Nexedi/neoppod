@@ -217,7 +217,7 @@ class EventHandler(object):
     def protocolError(self, conn, message):
         logging.error('protocol error: %s', message)
 
-    def notReadyError(self, conn, message):
+    def notReady(self, conn, message):
         logging.error('not ready: %s', message)
 
     def timeoutError(self, conn, message):
