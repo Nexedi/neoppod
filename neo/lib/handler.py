@@ -220,9 +220,6 @@ class EventHandler(object):
     def notReady(self, conn, message):
         logging.error('not ready: %s', message)
 
-    def timeoutError(self, conn, message):
-        logging.error('timeout error: %s', message)
-
     def ack(self, conn, message):
         logging.debug("no error message: %s", message)
 
