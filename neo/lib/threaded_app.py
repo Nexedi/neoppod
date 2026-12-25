@@ -107,7 +107,7 @@ class ThreadedApplication(BaseApplication):
                 logging.flush()
             raise
         finally:
-            self.connected.set() # release worked threads
+            self.connected.set() # release worker threads
             del self.connected
 
     def _getMasterConnection(self):

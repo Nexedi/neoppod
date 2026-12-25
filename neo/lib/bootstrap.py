@@ -16,7 +16,7 @@
 
 from neo import *
 from . import logging
-from .exception import PrimaryElected
+from .exception import PrimaryElected, PrimaryFailure
 from .handler import EventHandler
 from .protocol import Packets
 from .connection import ClientConnection, MTClientConnection
@@ -85,7 +85,16 @@ class BootstrapManager(EventHandler):
                     # However, if the connection is lost we may try to process
                     # all pending packets (Connection._closure), leading
                     # to harmless 'unexpected packet' errors in logs.
-                    poll(1)
+                    try:
+                        poll(1)
+                    except PrimaryFailure:
+                        # ThreadedApplication._getMasterConnection may cause
+                        # this exception from other threads: not only it's
+                        # useless to break this poll loop, but aborting this
+                        # method this way would also leave self.current in a
+                        # wrong state (retrying to connect to this node would
+                        # cause an assertion failure in Node.setConnection).
+                        assert isinstance(self, MTBootstrapManager), self
             except PrimaryElected as e:
                 if self.current:
                     self.current.getConnection().close()
