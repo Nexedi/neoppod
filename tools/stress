@@ -638,7 +638,6 @@ def main():
         help="max size in MiB of logging backlog (the content is flushed to"
              " log files only on WARNING or higher severity), -1 to send to"
              " log files unconditionally")
-    _('-m', '--masters', type=int, default=1)
     _('-s', '--storages', type=int, default=8)
     _('-p', '--partitions', type=int, default=24)
     _('-r', '--replicas', type=int, default=1)
